@@ -74,6 +74,8 @@ pre{white-space:pre-wrap;text-align:left;background:#fff;border:3px solid var(--
 /* ===== SETUP: get a free access key at https://web3forms.com (enter your email), paste it below.
    Submissions then land in your inbox. Leave empty and people get a "copy my feedback" button instead. ===== */
 const WEB3FORMS_KEY = "90762ef7-b709-4c0a-9afc-8ddc3f400d50";
+/* Paste your Google Apps Script web app URL here to collect everything in one Google Sheet (takes priority over email). */
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbxh4nM0c0tNbaJT75kSgFeoNmAjTeUDcUU69QcSxEbMJ2JtGgtdYy0hRSpdGMYIbQ/exec";
 
 const SPEAKERS=[{id:"hasan",name:"Syed Mohammad Hasan"},{id:"shoaib",name:"Syed Shoaib Akhtar"},{id:"tauz",name:"Tauz ul Imam"}];
 const VIBES=["Explained it well","Great demos","Funny","Too fast","Too basic","Too advanced","Super helpful","Needs more examples"];
@@ -120,6 +122,16 @@ function payload(){
   o["Overall"]=OVR_Q.map(([k,l])=>l+": "+(R["o_"+k]||"-")+"/5").join(" | ");
   return o;
 }
+function flat(){
+  const o={Time:new Date().toLocaleString(),Name:$("name").value.trim()||"Anonymous"};
+  SPEAKERS.forEach(s=>{
+    SPK_Q.forEach(([k])=>o[s.id+"_"+k]=R[s.id+"_"+k]||"");
+    o[s.id+"_vibes"]=[...V[s.id]].join(", ");o[s.id+"_note"]=$("note_"+s.id).value.trim();
+  });
+  OVR_Q.forEach(([k])=>o["overall_"+k]=R["o_"+k]||"");
+  o.next=$("next").value.trim();o.other=$("other").value.trim();
+  return o;
+}
 function asText(o){return Object.entries(o).map(([k,v])=>k+": "+v).join("\n")}
 
 $("send").onclick=async()=>{
@@ -128,13 +140,17 @@ $("send").onclick=async()=>{
   }
   $("msg").textContent="";$("send").disabled=true;
   const o=payload();let ok=false;
-  if(WEB3FORMS_KEY){
+  if(SHEET_URL){
+    try{await fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(flat())});ok=true;}catch(e){}
+  }else if(WEB3FORMS_KEY){
     try{
       const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
         body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:"Tech session feedback from "+o.name,...o})});
       ok=(await r.json()).success===true;
     }catch(e){}
-    if(!ok){$("msg").textContent="Couldn’t send. Check your connection and tap Send again.";$("send").disabled=false;return;}
+  }
+  if((SHEET_URL||WEB3FORMS_KEY)&&!ok){
+    {$("msg").textContent="Couldn’t send. Check your connection and tap Send again.";$("send").disabled=false;return;}
   }
   $("formWrap").style.display="none";$("done").style.display="block";scrollTo(0,0);
   if(!ok){

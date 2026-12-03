@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rate the session fr</title>
+<meta name="description" content="Tech session feedback. Two minutes, no cap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16121f;--paper:#fff7ec;--lilac:#c8b5ff;--pink:#ff5aa5;--sun:#ffd23f;--sky:#7fd8ff;--mint:#9af0c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 "Bricolage Grotesque",system-ui,sans-serif;
+background-image:radial-gradient(var(--ink) 1px,transparent 1.2px);background-size:22px 22px;background-position:0 0}
+body::before{content:"";position:fixed;inset:0;background:var(--paper);opacity:.93;z-index:-1}
+main{max-width:620px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:clamp(2.6rem,12vw,4.4rem);line-height:.92;margin:12px 0 10px;font-weight:800;letter-spacing:-.03em}
+h1 span{display:inline-block;background:var(--pink);color:#fff;padding:0 .18em;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);transform:rotate(-2.5deg)}
+.lead{font-size:1.1rem;margin:0 0 26px;max-width:34ch}
+.card{border:3px solid var(--ink);border-radius:20px;padding:18px;margin-bottom:22px;box-shadow:7px 7px 0 var(--ink);background:#fff}
+.c0{background:var(--lilac)}.c1{background:var(--sky)}.c2{background:var(--mint)}.c3{background:var(--sun)}
+.card h2{font-size:1.5rem;margin:0 0 2px;font-weight:800;letter-spacing:-.02em}
+.tag{display:inline-block;margin:0 0 6px;font-size:.85rem;background:var(--ink);color:var(--paper);padding:2px 10px;border-radius:99px}
+.q{margin:16px 0 6px;font-weight:700}
+.emo{display:flex;gap:6px}
+.emo button{flex:1;font-size:1.7rem;padding:8px 0;border:3px solid var(--ink);border-radius:14px;background:#fff;cursor:pointer;transition:transform .12s,box-shadow .12s;filter:grayscale(.7)}
+.emo button:hover{transform:translateY(-2px)}
+.emo button[aria-pressed=true]{filter:none;background:var(--pink);transform:translate(-2px,-2px) rotate(-3deg);box-shadow:4px 4px 0 var(--ink)}
+.cap{display:flex;justify-content:space-between;font-size:.78rem;margin-top:3px;opacity:.75}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:inherit;font-weight:600;padding:6px 12px;border:3px solid var(--ink);border-radius:99px;background:#fff;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+textarea,input[type=text]{width:100%;font:inherit;padding:11px 12px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
+textarea{min-height:78px;resize:vertical}
+:focus-visible{outline:4px solid var(--pink);outline-offset:2px}
+.go{width:100%;font:inherit;font-size:1.3rem;font-weight:800;padding:16px;border:3px solid var(--ink);border-radius:18px;background:var(--pink);color:#fff;box-shadow:7px 7px 0 var(--ink);cursor:pointer;transition:transform .1s,box-shadow .1s}
+.go:active{transform:translate(5px,5px);box-shadow:2px 2px 0 var(--ink)}
+.go:disabled{opacity:.6}
+.msg{min-height:1.4em;margin:12px 0 0;font-weight:700}
+#done{display:none;text-align:center}
+#done .big{font-size:4rem;margin:0}
+pre{white-space:pre-wrap;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px;font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div id="formWrap">
+<h1>rate the <span>session</span> fr</h1>
+<p class="lead">Two minutes. Be honest, we can take it. Nobody gets cooked.</p>
+<div id="speakers"></div>
+<div class="card c3" id="overall"><h2>the whole session</h2></div>
+<div class="card">
+<h2>last bits</h2>
+<div class="q">What should we cover next?</div><textarea id="next"></textarea>
+<div class="q">Anything else?</div><textarea id="other"></textarea>
+<div class="q">Name (optional, stay anonymous if you want)</div><input type="text" id="name" autocomplete="name">
+</div>
+<button class="go" id="send">Send feedback</button>
+<p class="msg" id="msg" role="status"></p>
+</div>
+
+<div class="card c2" id="done">
+<p class="big">🫶</p>
+<h2>Feedback sent</h2>
+<p id="doneTxt">Thanks for taking the time.</p>
+<pre id="copyBox" hidden></pre>
+<button class="go" id="copyBtn" hidden>Copy my feedback</button>
+</div>
+</main>
+
+<script>
+/* ===== SETUP: get a free access key at https://web3forms.com (enter your email), paste it below.
+   Submissions then land in your inbox. Leave empty and people get a "copy my feedback" button instead. ===== */
+const WEB3FORMS_KEY = "";
+
+const SPEAKERS=[{id:"hasan",name:"Syed Mohammad Hasan"},{id:"shoaib",name:"Syed Shoaib Akhtar"},{id:"tauz",name:"Tauz ul Imam"}];
+const VIBES=["Explained it well","Great demos","Funny","Too fast","Too basic","Too advanced","Super helpful","Needs more examples"];
+const FACES=["😭","😕","😐","🙂","🔥"];
+const SPK_Q=[["knowledge","Knew their stuff"],["clarity","Made it make sense"],["engage","Kept the room awake"]];
+const OVR_Q=[["relevance","Topics were useful"],["pace","Pace felt right"],["recommend","Would tell a friend"]];
+const $=id=>document.getElementById(id);
+const R={},V={};
+
+function rate(key,label,parent){
+  const q=document.createElement("div");q.className="q";q.textContent=label;
+  const row=document.createElement("div");row.className="emo";
+  FACES.forEach((f,i)=>{
+    const b=document.createElement("button");b.type="button";b.textContent=f;b.setAttribute("aria-label",label+": "+(i+1)+" out of 5");b.setAttribute("aria-pressed","false");
+    b.onclick=()=>{R[key]=i+1;[...row.children].forEach((c,j)=>c.setAttribute("aria-pressed",String(j===i)))};
+    row.appendChild(b);
+  });
+  const cap=document.createElement("div");cap.className="cap";cap.innerHTML="<span>nope</span><span>elite</span>";
+  parent.append(q,row,cap);
+}
+function ta(label,id,parent){
+  const q=document.createElement("div");q.className="q";q.textContent=label;
+  const t=document.createElement("textarea");t.id=id;parent.append(q,t);
+}
+SPEAKERS.forEach((s,n)=>{
+  const c=document.createElement("section");c.className="card c"+(n%3);
+  c.innerHTML='<span class="tag">speaker</span><h2></h2>';c.querySelector("h2").textContent=s.name;
+  SPK_Q.forEach(([k,l])=>rate(s.id+"_"+k,l,c));
+  const q=document.createElement("div");q.className="q";q.textContent="Pick the vibes";c.appendChild(q);
+  const chips=document.createElement("div");chips.className="chips";V[s.id]=new Set();
+  VIBES.forEach(v=>{const b=document.createElement("button");b.type="button";b.textContent=v;b.setAttribute("aria-pressed","false");
+    b.onclick=()=>{const on=!V[s.id].has(v);on?V[s.id].add(v):V[s.id].delete(v);b.setAttribute("aria-pressed",String(on))};chips.appendChild(b)});
+  c.appendChild(chips);
+  ta("One thing to keep or fix","note_"+s.id,c);
+  $("speakers").appendChild(c);
+});
+OVR_Q.forEach(([k,l])=>rate("o_"+k,l,$("overall")));
+
+function payload(){
+  const o={name:$("name").value.trim()||"Anonymous",next:$("next").value.trim(),other:$("other").value.trim()};
+  SPEAKERS.forEach(s=>{
+    o[s.name]=SPK_Q.map(([k,l])=>l+": "+(R[s.id+"_"+k]||"-")+"/5").join(" | ")+" | Vibes: "+([...V[s.id]].join(", ")||"-")+" | Note: "+($("note_"+s.id).value.trim()||"-");
+  });
+  o["Overall"]=OVR_Q.map(([k,l])=>l+": "+(R["o_"+k]||"-")+"/5").join(" | ");
+  return o;
+}
+function asText(o){return Object.entries(o).map(([k,v])=>k+": "+v).join("\n")}
+
+$("send").onclick=async()=>{
+  if(SPEAKERS.some(s=>!R[s.id+"_knowledge"]||!R[s.id+"_clarity"])){
+    $("msg").textContent="Rate everyone on at least the first two questions, then send.";return;
+  }
+  $("msg").textContent="";$("send").disabled=true;
+  const o=payload();let ok=false;
+  if(WEB3FORMS_KEY){
+    try{
+      const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:"Tech session feedback from "+o.name,...o})});
+      ok=(await r.json()).success===true;
+    }catch(e){}
+    if(!ok){$("msg").textContent="Couldn’t send. Check your connection and tap Send again.";$("send").disabled=false;return;}
+  }
+  $("formWrap").style.display="none";$("done").style.display="block";scrollTo(0,0);
+  if(!ok){
+    $("doneTxt").textContent="Copy this and send it to the organizers.";
+    $("copyBox").hidden=false;$("copyBox").textContent=asText(o);$("copyBtn").hidden=false;
+    $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(asText(o));$("copyBtn").textContent="Copied"}catch(e){}};
+  }
+};
+</script>
+</body>
+</html>
